@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SLSU EExpress+ | Eco-Tech Smart Locker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        /* * ============================================================
+         * PROJECT: SLSU EExpress+ Smart Cloud Locker
+         * VERSION: 10.6 (STRICT ISOLATION, PAY-LATER FIX & COURIER RETRIEVAL)
+         * ============================================================
+         */
+
+        :root {
+            /* Primary Background Palette (Nature/Eco-Tech) */
+            --bg-dark: #02353C;       /* Dark Slate/Teal */
+            --bg-deep: #012126;       /* Darker shade for contrast */
+            --glass: rgba(193, 246, 237, 0.1); /* Light Mint Glass */
+            --glass-heavy: rgba(2, 53, 60, 0.85); /* Dark Slate Glass */
+            
+            /* Hardware State Logic Colors */
+            --neon-green: #2EAF7D;    /* Seafoam Green: Primary Action / Ready */
+            --neon-emerald: #449342;  /* Muted Sage: Secondary Status / Validation */
+            --neon-blue: #3FD0C9;     /* Bright Aqua: Phase 3 Link / Scanning Reticle */
+            --warning-gold: #fbbf24;  /* Transition / Action Required */
+            --danger-red: #ef4444;    /* Breach / Error */
+            
+            /* Typography & Depth */
+            --text-primary: #ffffff;
+            --text-secondary: #C1F6ED; /* Light Mint for secondary text */
+            --font-primary: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            --font-terminal: 'Inter', 'Segoe UI', system-ui, sans-serif; /* Softened from monospace */
+            --border-dim: rgba(63, 208, 201, 0.2);
+            --border-bright: rgba(63, 208, 201, 0.5);
+            --shadow-deep: 0 25px 50px -12px rgba(1, 33, 38, 0.8);
+            --shadow-glow: 0 0 25px rgba(63, 208, 201, 0.4);
+            
+            /* Animation Timings */
+            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        /* * ============================================================
+         * LAYER 2: GLOBAL ARCHITECTURE (AUTO-ADAPTIVE)
+         * ============================================================
+         */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        /* --- THE ULTIMATE DESKTOP SCALING FIX --- */
+        html { font-size: 16px; } 
+        @media (min-width: 1200px) { html { font-size: 18px; } } 
+        @media (min-width: 1600px) { html { font-size: 22px; } } 
+        @media (min-width: 2500px) { html { font-size: 28px; } } 
+
+        body {
+            font-family: var(--font-primary);
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100dvh;
+            width: 100%;
+            overflow: hidden; 
+            display: flex;
+            flex-direction: row; 
+        }
+
+        /* Custom Nature-Tech Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(1, 33, 38, 0.5); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { 
+            background: rgba(46, 175, 125, 0.5); 
+            border-radius: 10px; 
+            box-shadow: inset 0 0 6px rgba(1, 33, 38, 0.8);
+        }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-green); }
+
+        /* * ============================================================
+         * LAYER 3: SIDEBAR / NAVIGATION ENGINE
+         * ============================================================
+         */
+
+        .sidebar {
+            width: clamp(320px, 22vw, 450px);
+            height: 100%;
+            background: var(--glass-heavy);
+            border-right: 1px solid var(--border-dim);
+            padding: 60px 30px;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            flex-shrink: 0;
+            transition: all 0.5s var(--ease-out);
+            box-shadow: 10px 0 30px rgba(1, 33, 38, 0.8);
+            backdrop-filter: blur(15px);
+        }
+
+        .sidebar-logo {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--neon-blue);
+            margin-bottom: 70px;
+            letter-spacing: -1px;
+            text-shadow: 0 0 15px rgba(63, 208, 201, 0.4);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-family: var(--font-primary);
+        }
+
+        .nav-item {
+            padding: 22px 25px;
+            margin-bottom: 15px;
+            border-radius: 22px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.4s var(--ease-out);
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-item:hover {
+            background: rgba(193, 246, 237, 0.05);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(63, 208, 201, 0.15) 0%, transparent 100%);
+            color: var(--neon-blue);
+            border-left: 4px solid var(--neon-blue);
+            border-top: 1px solid var(--border-dim);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .icon { font-size: 1.5rem; filter: drop-shadow(0 0 5px currentColor); }
+
+        .btn-logout, #logoutBtn {
+            margin-top: auto;
+            padding: 18px;
+            border-radius: 18px;
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-red);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            font-weight: 800;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        #logoutBtn:hover { background: var(--danger-red); color: #fff; box-shadow: 0 0 20px rgba(239, 68, 68, 0.5); }
+
+        #devResetBtn {
+            margin-top: auto; 
+            margin-bottom: 15px; 
+            background: rgba(251, 191, 36, 0.05); 
+            color: var(--warning-gold); 
+            border: 1px solid rgba(251, 191, 36, 0.2);
+            font-weight: 900; 
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+        #devResetBtn:hover { background: var(--warning-gold); color: #000; box-shadow: 0 0 20px rgba(251, 191, 36, 0.5); }
+
+        /* * ============================================================
+         * LAYER 4: CONTENT SCALING & GRID SYSTEM
+         * ============================================================
+         */
+
+        .content {
+            flex: 1;
+            height: 100%;
+            padding: clamp(30px, 5vw, 80px);
+            overflow-y: auto;
+            /* Sweeping, airy gradient transitioning from Teal to Seafoam */
+            background: radial-gradient(circle at top right, var(--neon-green) 0%, var(--bg-dark) 60%, var(--bg-deep) 100%);
+            display: flex;
+            flex-direction: column;
+        }
+
+        h2 {
+            font-size: 2.8rem;
+            font-weight: 900;
+            margin-bottom: 45px;
+            border-left: 12px solid var(--neon-blue);
+            padding-left: 25px;
+            letter-spacing: -1px;
+            line-height: 1;
+            text-shadow: 0 5px 15px rgba(1, 33, 38, 0.8);
+            color: var(--text-secondary);
+        }
+        h2 b { color: var(--text-primary); }
+
+        .locker-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 35px;
+            margin-bottom: 40px;
+        }
+
+        /* * ============================================================
+         * LAYER 5: INTERACTIVE LOCKER CARDS (GLASSMORPHISM)
+         * ============================================================
+         */
+
+        .locker-card {
+            background: rgba(2, 53, 60, 0.4);
+            border: 1px solid rgba(193, 246, 237, 0.15);
+            border-top: 1px solid rgba(193, 246, 237, 0.3);
+            border-radius: 40px;
+            padding: 70px 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s var(--ease-out);
+            cursor: pointer;
+            backdrop-filter: blur(25px);
+            box-shadow: 0 15px 35px rgba(1, 33, 38, 0.5);
+        }
+
+        .locker-card:hover {
+            transform: translateY(-12px) scale(1.02);
+            border-color: var(--neon-blue);
+            background: rgba(2, 53, 60, 0.6);
+            box-shadow: 0 25px 50px rgba(1, 33, 38, 0.8), 0 0 30px rgba(63, 208, 201, 0.2);
+        }
+
+        .weight-badge {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(1, 33, 38, 0.9);
+            color: var(--neon-blue);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-family: var(--font-primary);
+            font-size: 1rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            border: 1px solid var(--border-dim);
+            box-shadow: inset 0 0 10px rgba(63, 208, 201, 0.2);
+        }
+
+        /* * ============================================================
+         * LAYER 6: HARDWARE LOGIC STATES
+         * ============================================================
+         */
+
+        .locker-available {
+            border-color: var(--neon-green) !important;
+            color: var(--text-primary) !important;
+            background: radial-gradient(circle at center, rgba(46, 175, 125, 0.1), transparent) !important;
+            animation: pulseGlow 4s infinite ease-in-out;
+        }
+
+        .locker-occupied {
+            background: rgba(1, 33, 38, 0.8) !important;
+            border-color: var(--neon-emerald) !important;
+            color: var(--text-primary) !important;
+        }
+
+        .locker-warning {
+            border-color: var(--warning-gold) !important;
+            color: var(--warning-gold) !important;
+            animation: warningBlink 1s infinite alternate;
+        }
+
+        .locker-breach {
+            background: rgba(239, 68, 68, 0.1) !important;
+            border-color: var(--danger-red) !important;
+            color: var(--danger-red) !important;
+            animation: shakeAlert 0.2s infinite linear;
+            box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.2), 0 0 40px rgba(239, 68, 68, 0.3) !important;
+        }
+
+        /* * ============================================================
+         * LAYER 7: SYSTEM OVERLAYS & DIALOGS
+         * ============================================================
+         */
+
+        .auth-card {
+            width: 95% !important;
+            max-width: 800px !important;
+            padding: 80px 60px !important;
+            background: var(--glass-heavy) !important;
+            backdrop-filter: blur(35px) !important;
+            border: 1px solid var(--border-bright) !important;
+            border-top: 2px solid var(--neon-blue) !important;
+            border-radius: 40px !important;
+            box-shadow: 0 30px 60px rgba(1, 33, 38, 0.9), 0 0 40px rgba(63, 208, 201, 0.2) !important;
+        }
+        .auth-card h1 { font-size: 4rem !important; margin-bottom: 10px !important; font-family: var(--font-primary); }
+        .auth-card p { font-size: 1.4rem !important; margin-bottom: 50px !important; }
+
+        .door-animation {
+            font-size: 8rem;
+            margin-bottom: 30px;
+            filter: drop-shadow(0 0 30px var(--neon-blue));
+            animation: doorSwing 1.8s ease-in-out infinite alternate;
+        }
+
+        /* * ============================================================
+         * LAYER 8: MOBILE RESPONSIVE ENGINE (PHONE FIX)
+         * ============================================================
+         */
+
+        @media (max-width: 768px) {
+            body { display: block; position: relative; }
+
+            .sidebar {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: auto;
+                padding: 15px 10px;
+                flex-direction: row;
+                border-right: none;
+                border-top: 1px solid var(--border-dim);
+                justify-content: space-around;
+                align-items: center;
+                background: rgba(2, 53, 60, 0.98);
+                backdrop-filter: blur(25px);
+                z-index: 1000;
+                box-shadow: 0 -10px 30px rgba(1, 33, 38, 0.8);
+            }
+
+            .sidebar-logo, .nav-item span:not(.icon) { display: none; }
+
+            .nav-item {
+                margin-bottom: 0;
+                flex: 1;
+                justify-content: center;
+                font-size: 2.2rem;
+                background: none !important;
+                border: none !important;
+                padding: 10px;
+            }
+
+            .nav-item.active {
+                color: var(--neon-blue);
+                border: none !important;
+                background: radial-gradient(circle at center, rgba(63, 208, 201, 0.15), transparent) !important;
+                border-radius: 20px;
+                box-shadow: none;
+            }
+            
+            .nav-item.active .icon { filter: drop-shadow(0 0 10px var(--neon-blue)); transform: scale(1.1); }
+
+            .btn-logout, #logoutBtn {
+                position: absolute; top: 25px; right: 25px; width: auto; padding: 12px 20px; font-size: 0.85rem; margin-top: 0; z-index: 900;
+            }
+
+            #devResetBtn {
+                position: absolute; top: 25px; right: 130px; width: auto; padding: 12px 20px; font-size: 0.85rem; margin-top: 0; z-index: 900;
+            }
+
+            .content { height: 100dvh; width: 100%; padding: 30px 20px 120px 20px; overflow-y: auto; }
+            .locker-grid { grid-template-columns: 1fr; gap: 20px; }
+            h2 { font-size: 2.2rem; margin-bottom: 30px; }
+            .locker-card { padding: 50px 20px; }
+            .auth-card { width: 95% !important; max-width: none !important; padding: 50px 30px !important; }
+            .auth-card h1 { font-size: 3rem !important; }
+        }
+
+        /* * ============================================================
+         * LAYER 9: ANIMATION KEYFRAMES
+         * ============================================================
+         */
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: inset 0 0 0 transparent, 0 0 0 transparent; }
+            50% { box-shadow: inset 0 0 20px rgba(63, 208, 201, 0.15), 0 0 35px rgba(63, 208, 201, 0.2); }
+        }
+
+        @keyframes warningBlink {
+            from { opacity: 1; transform: scale(1); filter: brightness(1); }
+            to { opacity: 0.7; transform: scale(0.98); filter: brightness(0.8); }
+        }
+
+        @keyframes shakeAlert {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(8px); }
+            75% { transform: translateX(-8px); }
+        }
+
+        @keyframes doorSwing {
+            from { transform: perspective(1000px) rotateY(0deg); }
+            to { transform: perspective(1000px) rotateY(-45deg); filter: drop-shadow(0 0 40px var(--neon-blue)); }
+        }
+
+        .alarm-active { animation: alarmBg 0.5s infinite alternate; }
+        @keyframes alarmBg {
+            from { background-color: var(--bg-dark); }
+            to { background-color: rgba(239, 68, 68, 0.3); }
+        }
+
+        /* * ============================================================
+         * LAYER 10: MISC COMPONENTS (PANES, INPUTS & BUTTONS)
+         * ============================================================
+         */
+
+        .pane { 
+            display: none; 
+            animation: slideUp 0.6s var(--ease-out); 
+            width: 100%;
+            max-width: 1400px; 
+            margin: 0 auto;
+        }
+
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(50px); filter: blur(10px); } 
+            to { opacity: 1; transform: translateY(0); filter: blur(0); } 
+        }
+
+        .card {
+            background: rgba(2, 53, 60, 0.4);
+            border: 1px solid rgba(193, 246, 237, 0.15);
+            border-top: 1px solid rgba(193, 246, 237, 0.3);
+            border-radius: 30px;
+            padding: clamp(30px, 4vw, 50px);
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(1, 33, 38, 0.4);
+            backdrop-filter: blur(25px);
+        }
+
+        /* Neumorphic Input Fields -> Frosted Glass */
+        input {
+            width: 100%;
+            padding: 26px 24px;
+            border-radius: 20px;
+            background: rgba(1, 33, 38, 0.5);
+            border: 1px solid var(--border-dim);
+            border-top: 1px solid rgba(0,0,0,0.4);
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+            transition: all 0.3s var(--ease-out);
+            box-shadow: inset 0 4px 10px rgba(1, 33, 38, 0.6);
+            font-family: var(--font-primary);
+        }
+
+        input:focus {
+            border-color: var(--neon-blue);
+            background: rgba(1, 33, 38, 0.7);
+            box-shadow: inset 0 4px 10px rgba(1, 33, 38, 0.8), 0 0 20px rgba(63, 208, 201, 0.3);
+        }
+
+        /* Premium Gradient Buttons */
+        .btn {
+            width: 100%;
+            padding: 24px;
+            border-radius: 20px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: all 0.4s var(--ease-out);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            border: none;
+            font-size: 1.1rem;
+            position: relative;
+            overflow: hidden;
+            font-family: var(--font-primary);
+        }
+
+        .btn-primary { 
+            background: linear-gradient(135deg, var(--neon-blue) 0%, var(--neon-green) 100%); 
+            color: #ffffff; 
+            box-shadow: 0 10px 20px rgba(46, 175, 125, 0.3);
+        }
+
+        .btn-primary:hover { 
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(63, 208, 201, 0.5), 0 0 20px rgba(63, 208, 201, 0.4); 
+            filter: brightness(1.1);
+        }
+
+        .btn-success { 
+            background: linear-gradient(135deg, var(--neon-green) 0%, var(--neon-emerald) 100%); 
+            color: #ffffff; 
+            box-shadow: 0 10px 20px rgba(68, 147, 66, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(68, 147, 66, 0.5);
+        }
+
+        .btn-ghost { 
+            background: rgba(255,255,255,0.05); 
+            color: var(--text-primary); 
+            border: 1px solid var(--border-bright); 
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-ghost:hover {
+            background: rgba(63, 208, 201, 0.15);
+            transform: translateY(-3px);
+            color: #fff;
+            border-color: var(--neon-blue);
+        }
+
+        /* Animated Scanning Pulse Button */
+        .btn-pulse-green {
+            background: rgba(1, 33, 38, 0.6);
+            color: var(--text-primary);
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 15px rgba(63, 208, 201, 0.4), inset 0 0 15px rgba(63, 208, 201, 0.2);
+            animation: readyPulse 2s infinite;
+        }
+        @keyframes readyPulse {
+            0% { box-shadow: 0 0 15px rgba(63, 208, 201, 0.4), inset 0 0 15px rgba(63, 208, 201, 0.2); }
+            50% { box-shadow: 0 0 30px rgba(63, 208, 201, 0.8), inset 0 0 30px rgba(63, 208, 201, 0.5); border-color: #fff; color: #fff; }
+            100% { box-shadow: 0 0 15px rgba(63, 208, 201, 0.4), inset 0 0 15px rgba(63, 208, 201, 0.2); }
+        }
+
+        #qr-reader {
+            width: 100%;
+            border: 4px solid var(--neon-blue);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(63, 208, 201, 0.3);
+        }
+        #qr-reader video { object-fit: cover; }
+
+        #loading-overlay, #invoice-overlay, #opening-overlay, #camera-overlay {
+            position: fixed; inset: 0; background: rgba(1, 33, 38, 0.95);
+            z-index: 90000; display: none; justify-content: center; align-items: center;
+            flex-direction: column; padding: 20px; backdrop-filter: blur(20px);
+        }
+        .bolt { font-size: 5rem; color: var(--neon-blue); filter: drop-shadow(0 0 20px var(--neon-blue)); animation: lightningStrike 1.2s infinite; }
+        .loading-word {
+            margin-top: -10px; font-size: 2.8rem; font-weight: 900; text-transform: uppercase;
+            letter-spacing: 5px; color: transparent; -webkit-text-stroke: 1px var(--neon-blue);
+            animation: textCharge 1.2s infinite;
+            font-family: var(--font-primary);
+        }
+
+        #toast-container { position: fixed; top: 30px; right: 30px; z-index: 100000; width: 340px; pointer-events: none; }
+        .toast { 
+            padding: 22px 30px; 
+            background: var(--glass-heavy); 
+            border-left: 6px solid var(--neon-blue); 
+            border-radius: 20px; 
+            color: white; 
+            margin-bottom: 15px; 
+            box-shadow: var(--shadow-deep);
+            transform: translateX(150%); 
+            transition: 0.6s cubic-bezier(0.68, -0.6, 0.32, 1.6);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            pointer-events: auto;
+            font-weight: 700;
+            font-family: var(--font-primary);
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.error { border-left-color: var(--danger-red); }
+        .toast.success { border-left-color: var(--neon-green); }
+        
+        .main-app { display: none; flex: 1; width: 100%; height: 100dvh; overflow: hidden; flex-direction: row; }
+        .status-tag { padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 900; background: rgba(193, 246, 237, 0.1); border: 1px solid var(--border-dim); color: var(--text-secondary); text-transform: uppercase;}
+    </style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<div id="loading-overlay">
+    <div class="lightning-container">
+        <div class="bolt">⚡</div>
+        <h1 class="loading-word">SLSU EExpress+</h1>
+    </div>
+    <p id="loading-text" style="color: var(--neon-blue); font-family: var(--font-primary); font-weight: 900; letter-spacing: 4px; font-size: 0.85rem; margin-top: 20px;">Connecting to Cloud Service...</p>
+</div>
+
+<div id="invoice-overlay">
+    <div class="receipt-card" style="background: rgba(1, 33, 38, 0.95); color: var(--text-primary); border: 2px solid var(--neon-blue); padding: 30px; border-radius: 15px; width: 100%; max-width: 350px; font-family: var(--font-primary); box-shadow: 0 0 30px rgba(63, 208, 201, 0.3);">
+        <h2 style="text-align:center; border:none; margin:0; padding:0; color:var(--neon-blue);">EExpress+</h2>
+        <p style="text-align:center; font-size:0.85rem; margin-bottom:20px; color: var(--text-secondary);">Digital Transaction Receipt</p>
+        <div style="border-top:1px dashed var(--border-bright); border-bottom:1px dashed var(--border-bright); padding:15px 0; margin-bottom:20px; font-size:0.95rem;">
+            <div style="display:flex; justify-content:space-between; margin-bottom: 5px;"><span>Transaction ID:</span><b id="inv-id">#---</b></div>
+            <div style="display:flex; justify-content:space-between; margin-bottom: 5px;"><span>Locker Unit:</span><b id="inv-locker">00</b></div>
+            <div style="display:flex; justify-content:space-between;"><span>Date Processed:</span><b id="inv-date">--/--/--</b></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:1.3rem; font-weight:bold;">
+            <span>Amount Paid:</span><span id="inv-amount">₱0.00</span>
+        </div>
+        <button id="inv-btn" class="btn btn-primary" style="margin-top:25px; width:100%; border-radius:8px;">Acknowledge & Generate QR</button>
+    </div>
+</div>
+
+<div id="opening-overlay" data-locker="">
+    <div class="door-animation">🚪</div>
+    <h1 class="opening-text" style="color:var(--neon-blue); font-weight:900; text-align: center; font-size: 2.5rem; font-family: var(--font-primary);">Locker Unlocked</h1>
+    <p id="deposit-instructions" style="color: var(--text-secondary); margin-top: 15px; font-size: 1.1rem; font-weight: 600; text-align: center; line-height: 1.5;">Please place the parcel inside.<br>System is monitoring weight.</p>
+    <div id="weight-confirm-icon" style="display:none; font-size: 4rem; margin: 20px;">📦✅</div>
+</div>
+
+<div id="camera-overlay">
+    <h3 style="color:#39ff14; font-family:monospace; margin-bottom:20px; font-size: 1.8rem; text-align: center;">SCAN TFT MONITOR QR</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 20px; text-align: center;">Align the locker's QR code inside the box to unlock.</p>
+    <div id="qr-reader" style="width:100%; max-width:350px; border:4px solid #39ff14; border-radius:15px; overflow:hidden; background:#000; min-height:300px;"></div>
+    <button class="btn btn-ghost" style="margin-top:30px; background: rgba(239, 68, 68, 0.2); border: 1px solid var(--danger-red); color: var(--danger-red);" onclick="stopCameraScanner()">Cancel Scan</button>
+</div>
+
+<div id="auth-overlay" style="position:fixed; inset:0; background:var(--bg-dark); z-index:100000; display:flex; justify-content:center; align-items:center; padding:20px;">
+    <div class="auth-card">
+        <div style="font-size: 4.5rem; margin-bottom: 15px; filter: drop-shadow(0 0 15px var(--neon-blue));">⚡</div>
+        <h1 style="color:var(--neon-blue); margin:0; font-size: 2.8rem; font-weight: 900; letter-spacing: -1px;">EExpress+</h1>
+        <p style="color:var(--text-secondary); margin-bottom: 40px; font-size: 1.2rem; font-weight: 600; font-family: var(--font-primary);">Logistics Management System</p>
+        <input type="email" id="emailField" placeholder="Account Email" value="alexismortel12@gmail.com">
+        <input type="password" id="passwordField" placeholder="Account Password">
+        <button class="btn btn-primary" id="loginBtn">Secure Login</button>
+    </div>
+</div>
+
+<div class="main-app" id="app-body">
+    <div class="sidebar">
+        <div class="sidebar-logo">⚡ EExpress+</div>
+        <div id="nav-courier" style="display:none; width: 100%; flex-direction: inherit;">
+            <div class="nav-item active" id="nav-dash" onclick="showPane('c-dashboard')">
+                <span class="icon">📊</span> <span>Dashboard Overview</span>
+            </div>
+            <div class="nav-item" id="nav-drop" onclick="showPane('c-drop-off')">
+                <span class="icon">📦</span> <span>New Drop-off</span>
+            </div>
+        </div>
+        <div id="nav-recipient" style="display:none; width: 100%; flex-direction: inherit;">
+            <div class="nav-item active" id="nav-rec" onclick="showPane('r-dashboard')">
+                <span class="icon">📥</span> <span>Active Retrievals</span>
+            </div>
+            <div class="nav-item" id="nav-his" onclick="showPane('r-history')">
+                <span class="icon">📜</span> <span>Transaction History</span>
+            </div>
+        </div>
+        
+        <button class="btn" id="devResetBtn">🛠️ Factory Reset</button>
+        <button class="btn btn-danger" id="logoutBtn">End Session</button>
+    </div>
+
+    <div class="content">
+        <div id="c-dashboard" class="pane">
+            <h2>Courier <b>Dashboard</b></h2>
+            <div class="card" style="background: rgba(63, 208, 201, 0.1); border-color: var(--neon-blue);">
+                <p style="font-size:0.85rem; font-weight:900; opacity:0.8; color: var(--neon-blue); font-family: var(--font-primary);">Total Collected Revenue</p>
+                <h1 style="font-size:3rem; color: #fff;">₱ <span id="total-rev">0.00</span></h1>
+            </div>
+            <div class="card">
+                <h3 style="margin-bottom:20px; color:var(--text-secondary); font-size: 1.3rem; font-family: var(--font-primary);">Pending Deliveries</h3>
+                <div id="pending-list" style="display: flex; flex-direction: column; gap: 15px;"></div>
+            </div>
+            <button class="btn btn-ghost" onclick="toggleCourierHistory()">📜 View Completed Transactions</button>
+            <div class="card" id="courier-history-card" style="display:none; margin-top:15px;">
+                <div id="courier-past-list" style="display: flex; flex-direction: column; gap: 15px;"></div>
+            </div>
+        </div>
+
+        <div id="c-drop-off" class="pane">
+            <h2>Process <b>Drop-off</b></h2>
+            <div id="drop-step-1">
+                <div class="card">
+                    <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:10px; font-weight:900; font-family: var(--font-primary);">Step 1. Billing Information</p>
+                    <input type="number" id="amount-due" placeholder="Amount (₱)" value="2.00" style="font-size:1.8rem; text-align:center; color:var(--neon-blue); font-weight: bold;">
+                    <div style="display:flex; gap:15px; margin-bottom:25px;">
+                        <button id="btn-pre" class="btn btn-ghost" style="flex:1; border-color:var(--neon-blue);" onclick="setPayment('Prepaid')">Prepaid Payment</button>
+                        <button id="btn-pay" class="btn btn-ghost" style="flex:1;" onclick="setPayment('Pay Later')">Pay on Retrieval</button>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:10px; font-weight:900; font-family: var(--font-primary);">Step 2. Recipient Details</p>
+                    <input type="text" id="rec-name" placeholder="Full Name of Recipient">
+                    <input type="tel" id="rec-phone" placeholder="Contact Number (e.g., 09...)">
+                    
+                    <p style="font-size:0.85rem; color:var(--warning-gold); margin-top:15px; margin-bottom:10px; font-weight:900; font-family: var(--font-primary);">Step 3. Courier Details</p>
+                    <input type="text" id="cour-name" placeholder="Courier Full Name">
+                    <input type="tel" id="cour-phone" placeholder="Courier Contact or Plate Number">
+                    
+                    <p style="font-size:0.85rem; color:var(--danger-red); margin-top:15px; margin-bottom:5px; font-weight:900; font-family: var(--font-primary);">Step 4. Required Evidence</p>
+                    <button class="btn btn-ghost" style="margin-bottom:20px; margin-top: 10px;" onclick="document.getElementById('f-cam').click()">📸 Capture Parcel Image</button>
+                    <input type="file" id="f-cam" capture="environment" accept="image/*" style="display:none" onchange="previewPhoto(this)">
+                    <img id="preview-img" style="width: 100%; border-radius: 15px; margin-top: 15px; margin-bottom: 20px; border: 2px solid var(--border-bright); display: none; object-fit: cover; max-height: 250px;">
+                    <button class="btn btn-primary" onclick="proceedToGrid()">Proceed to Locker Selection</button>
+                </div>
+            </div>
+            <div id="drop-step-2" style="display:none;">
+                <div class="locker-grid">
+                    <div id="grid-l1" class="locker-card locker-available" onclick="selectLocker(1)">
+                        <strong style="font-size: 1.5rem; font-family: var(--font-primary);">Locker 01</strong><br><small id="status-l1" style="font-size: 1rem; margin-top: 5px; display: block; font-weight: bold;">AVAILABLE</small>
+                        <span id="weight-l1" class="weight-badge">0g</span>
+                    </div>
+                    <div id="grid-l2" class="locker-card locker-available" onclick="selectLocker(2)">
+                        <strong style="font-size: 1.5rem; font-family: var(--font-primary);">Locker 02</strong><br><small id="status-l2" style="font-size: 1rem; margin-top: 5px; display: block; font-weight: bold;">AVAILABLE</small>
+                        <span id="weight-l2" class="weight-badge">0g</span>
+                    </div>
+                </div>
+                <button class="btn btn-ghost" style="margin-top: 15px;" onclick="backToStep1()">Return to Edit Details</button>
+            </div>
+        </div>
+
+        <div id="r-dashboard" class="pane">
+            <div class="wallet-banner" style="background: rgba(2, 53, 60, 0.6); border: 1px solid var(--border-bright); padding: 25px; border-radius: 24px; margin-bottom: 25px; backdrop-filter: blur(10px);">
+                <p style="font-size:0.85rem; font-weight:900; opacity:0.8; color: var(--text-secondary); font-family: var(--font-primary);">Available Wallet Balance</p>
+                <h1 style="font-size:3rem; color: #fff;">₱ <span id="wallet-bal">0.00</span></h1>
+            </div>
+            <h2>Pending <b>Retrievals</b></h2>
+            <div id="recipient-content" style="display: flex; flex-direction: column; gap: 15px;"></div>
+        </div>
+
+        <div id="r-history" class="pane">
+            <h2>Transaction <b>History</b></h2>
+            <div class="card" id="history-content" style="display: flex; flex-direction: column; gap: 15px;"></div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+    import { getDatabase, ref, onValue, push, update, get, set, runTransaction } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+    import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-storage.js";
+
+    // ==========================================
+    // 1. FIREBASE SECURE INITIALIZATION
+    // ==========================================
+    const firebaseConfig = {
+        apiKey: "AIzaSyCA9WYXtv_-SBu0mXuenjIweUjgm8qza9Y",
+        authDomain: "slsu-eexpress-plus.firebaseapp.com",
+        databaseURL: "https://slsu-eexpress-plus-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "slsu-eexpress-plus",
+        storageBucket: "slsu-eexpress-plus.firebasestorage.app",
+        messagingSenderId: "1077938592700",
+        appId: "1:1077938592700:web:0616ecbb43c611c8c269b9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth();
+    const db = getDatabase(app);
+    const storage = getStorage(app);
+
+    // ==========================================
+    // 2. GLOBAL SYSTEM STATE & CAMERA VARS
+    // ==========================================
+    let systemInit = false;
+    let lastOccupiedState = { 1: false, 2: false };
+    let selPayment = "Prepaid";
+    let walletBal = 0.00;
+
+    let html5QrCode = null; 
+    let currentRetrievingLocker = 0;
+    let expectedRetrievalToken = "";
+    let currentActiveTxnId = "";
+
+    const styleInject = document.createElement('style');
+    styleInject.innerHTML = `
+        @keyframes pulseVeridian { 0% { opacity: 0.4; text-shadow: 0 0 5px #39ff14; } 50% { opacity: 1; text-shadow: 0 0 20px #39ff14; } 100% { opacity: 0.4; text-shadow: 0 0 5px #39ff14; } }
+        @keyframes scanReticle { 0% { border-color: #39ff14; box-shadow: 0 0 10px #39ff14; } 50% { border-color: #a0e8af; box-shadow: inset 0 0 20px #39ff14; } 100% { border-color: #39ff14; box-shadow: 0 0 10px #39ff14; } }
+    `;
+    document.head.appendChild(styleInject);
+
+    // ==========================================
+    // 3. UI ENGINE & HAPTIC FEEDBACK
+    // ==========================================
+    window.notify = (msg, type = "info") => {
+        const container = document.getElementById('toast-container');
+        if (!container) return; 
+
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        let icon = "ℹ️";
+        
+        toast.style.background = "rgba(18, 22, 20, 0.85)";
+        toast.style.backdropFilter = "blur(10px)";
+        toast.style.fontFamily = "monospace";
+        toast.style.color = "#ffffff";
+        toast.style.border = "1px solid #00ffcc";
+
+        if (type === 'success') {
+            icon = "[✓]";
+            toast.style.border = "1px solid #39ff14";
+            toast.style.color = "#39ff14";
+            toast.style.boxShadow = "0 0 15px rgba(57, 255, 20, 0.3)";
+        }
+        if (type === 'error') {
+            icon = "[!]";
+            toast.style.border = "1px solid #ff3333";
+            toast.style.color = "#ff3333";
+        }
+        
+        toast.innerHTML = `<span style="font-size:1.5rem;">${icon}</span> <div>${msg}</div>`;
+        container.appendChild(toast);
+        
+        setTimeout(() => toast.classList.add('show'), 100);
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 500);
+        }, 4000);
+
+        if ("vibrate" in navigator) {
+            if (type === 'error') navigator.vibrate([200, 100, 200]);
+            if (type === 'success') navigator.vibrate([50, 50, 100]); 
+        }
+    };
+
+    window.toggleLoader = (show, text = "ENERGIZING CLOUD...") => {
+        const loader = document.getElementById('loading-overlay');
+        const lText = document.getElementById('loading-text');
+        if (lText) lText.innerText = text.toUpperCase();
+        if (loader) loader.style.display = show ? 'flex' : 'none';
+    };
+
+    // ==========================================
+    // 4. AUTHENTICATION MODULE
+    // ==========================================
+    const loginBtn = document.getElementById("loginBtn");
+    if (loginBtn) {
+        loginBtn.onclick = async () => {
+            const email = document.getElementById("emailField").value;
+            const pass = document.getElementById("passwordField").value;
+            if(!email || !pass) return notify("Enter Credentials", "error");
+
+            toggleLoader(true, "AUTHORIZING...");
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, pass);
+                const uid = userCredential.user.uid;
+                
+                let role = "recipient";
+                if (uid === "CzTMNl1oIwefB1t6iuVa6Cg65dD3" || email === "alexis_courier@gmail.com") role = "courier";
+                else if (uid === "iNS6Y20LdpQAe8tqUUjedRi1gMr1" || email === "alexis_monitor@gmail.com") role = "monitor";
+                
+                localStorage.setItem("userRole", role);
+                location.reload();
+            } catch (e) {
+                toggleLoader(false);
+                notify("Access Denied: Invalid Account", "error");
+            }
+        };
+    }
+
+    onAuthStateChanged(auth, (user) => {
+        const authOverlay = document.getElementById("auth-pane") || document.getElementById("auth-overlay");
+        const appBody = document.getElementById("app-body");
+
+        if (user) {
+            let role = localStorage.getItem("userRole");
+            if (!role) {
+                if (user.email === "alexis_courier@gmail.com") role = "courier";
+                else if (user.email === "alexis_monitor@gmail.com") role = "monitor";
+                else role = "recipient";
+                localStorage.setItem("userRole", role);
+            }
+            window.userRole = role;
+            
+            const navCourier = document.getElementById("nav-courier");
+            const navRecipient = document.getElementById("nav-recipient");
+            const navMonitor = document.getElementById("nav-monitor"); 
+
+            if (authOverlay) authOverlay.style.display = "none";
+            if (appBody) appBody.style.display = "flex";
+            
+            if (navCourier) navCourier.style.display = window.userRole === "courier" ? "flex" : "none";
+            if (navRecipient) navRecipient.style.display = window.userRole === "recipient" ? "flex" : "none";
+            if (navMonitor) navMonitor.style.display = window.userRole === "monitor" ? "flex" : "none";
+            
+            let targetPane = window.userRole === "courier" ? "c-dashboard" : (window.userRole === "monitor" ? "m-dashboard" : "r-dashboard");
+            window.showPane(targetPane);
+            startGlobalListeners();
+        } else {
+            if (authOverlay) authOverlay.style.display = "flex";
+            if (appBody) appBody.style.display = "none";
+            toggleLoader(false);
+        }
+    });
+
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (logoutBtn) {
+        logoutBtn.onclick = () => { signOut(auth).then(() => { localStorage.clear(); location.reload(); }); };
+    }
+
+    // ==========================================
+    // 5. MASTER SYNC: CLOUD, HARDWARE & MONITOR
+    // ==========================================
+    function startGlobalListeners() {
+        const userUID = auth.currentUser.uid;
+
+        onValue(ref(db, `user_wallets/${userUID}`), (snap) => {
+            walletBal = snap.val() !== null ? parseFloat(snap.val()) : 0.00;
+            const balUI = document.getElementById('wallet-bal');
+            if (balUI) balUI.innerText = walletBal.toFixed(2);
+        });
+
+        onValue(ref(db, "system_stats/total_revenue"), (snap) => {
+            const rev = parseFloat(snap.val()) || 0;
+            const el = document.getElementById('total-rev');
+            if(el) el.innerText = rev.toFixed(2);
+        });
+
+        onValue(ref(db, "system_control"), (snapshot) => {
+            const data = snapshot.val();
+            if (!data) return;
+
+            [1, 2].forEach(num => {
+                const lockerNode = data[`locker_${num}`];
+                if(!lockerNode) return;
+
+                const card = document.getElementById(`grid-l${num}`);
+                const statusLabel = document.getElementById(`status-l${num}`);
+                const weightBadge = document.getElementById(`weight-l${num}`);
+                const ledDot = document.getElementById(`dot-l${num}`);
+
+                if (card) {
+                    if (weightBadge) weightBadge.innerText = `${Math.round(lockerNode.weight_status || 0)}g`;
+                    if (ledDot) { lockerNode.lock_command === "UNLOCKED" ? ledDot.classList.add('led-on') : ledDot.classList.remove('led-on'); }
+
+                    if (lockerNode.state === "DEPOSIT_BREACH") {
+                        card.className = "locker-card locker-breach";
+                        if(statusLabel) statusLabel.innerText = "SECURITY BREACH";
+                        document.body.classList.add("alarm-active");
+                    }
+                    else if (lockerNode.state === "OCCUPIED") {
+                        card.className = "locker-card locker-occupied";
+                        if(statusLabel) statusLabel.innerText = "SECURED";
+                        document.body.classList.remove("alarm-active");
+                        
+                        // FIX: Smooth Loading screen exit
+                        const overlay = document.getElementById('opening-overlay');
+                        if (overlay && overlay.getAttribute('data-locker') == num && overlay.style.display === 'flex') {
+                            overlay.style.display = 'none';
+                            notify("Parcel Secured Successfully.", "success");
+                        }
+                    }
+                    else if (lockerNode.state === "REJECTED_RETURN_PROCESSING") {
+                        card.className = "locker-card locker-warning";
+                        if(statusLabel) statusLabel.innerText = "REJECTED RETURN";
+                    }
+                    else if (lockerNode.state === "DEPOSIT_PROCESSING") {
+                        card.className = "locker-card locker-warning";
+                        if(statusLabel) statusLabel.innerText = "DETECTING PARCEL...";
+                    }
+                    else {
+                        card.className = "locker-card locker-available";
+                        if(statusLabel) statusLabel.innerText = "READY";
+                        document.body.classList.remove("alarm-active");
+                    }
+                    lastOccupiedState[num] = (lockerNode.state === "OCCUPIED");
+                }
+            });
+            systemInit = true;
+        });
+
+        onValue(ref(db, "parcels"), (snapshot) => {
+            const courierList = document.getElementById("pending-list");
+            const recList = document.getElementById("recipient-content");
+            const courierHist = document.getElementById("courier-past-list");
+            const recHist = document.getElementById("history-content");
+
+            if (courierList) courierList.innerHTML = "";
+            if (recList) recList.innerHTML = "";
+            if (courierHist) courierHist.innerHTML = "";
+            if (recHist) recHist.innerHTML = "";
+
+            snapshot.forEach((child) => {
+                const p = child.val();
+                const id = child.key;
+                if (id === "init_node") return; 
+
+                const activityHtml = `
+                    <div class="card" style="padding:25px; display:flex; justify-content:space-between; align-items:center; border:1px solid rgba(57, 255, 20, 0.2); background: rgba(10, 15, 12, 0.6); margin-bottom: 15px;">
+                        <div>
+                            <span style="font-size:1.4rem; font-family: monospace; font-weight:900; color: #fff;">${p.receiver}</span> 
+                            <span style="color:#39ff14; font-weight:800; font-family: monospace;">(L-0${p.locker})</span><br>
+                            <small style="color:var(--text-secondary); font-size:0.95rem; display:block; margin-top:5px; font-family: var(--font-primary);">Agent: ${p.courier_name}</small>
+                        </div>
+                        <span class="status-tag" style="color:#39ff14; border: 1px solid #39ff14; padding: 8px 16px; border-radius: 4px; font-weight: bold; font-family: monospace; background: rgba(57, 255, 20, 0.1);">${p.status.toUpperCase()}</span>
+                    </div>`;
+
+                if (window.userRole === "courier") {
+                    if (p.status === "COMPLETED") {
+                        if (courierHist) courierHist.innerHTML += activityHtml;
+                    } else if (p.status === "REJECTED" || p.status === "Rejected") {
+                        // COURIER-ONLY RETRIEVAL UI
+                        if (courierList) {
+                            courierList.innerHTML += `
+                                <div class="card" style="border-left: 4px solid #ff3333; background: rgba(255, 51, 51, 0.05);">
+                                    <h3 style="color: #ff3333; font-family: monospace; margin-bottom: 10px;">[!] REJECTED PARCEL</h3>
+                                    <p style="color: #fff; font-weight: bold;">Receiver: ${p.receiver}</p>
+                                    <p style="color: var(--text-secondary); margin-bottom: 15px;">Locker: 0${p.locker}</p>
+                                    <button class="btn btn-primary" style="background: #ff3333; border: none;" onclick="window.courierRetrieveRejected('${id}', ${p.locker})">Acknowledge & Unlock to Retrieve</button>
+                                </div>`;
+                        }
+                    } else {
+                        if (courierList) courierList.innerHTML += activityHtml;
+                    }
+                } else if (window.userRole === "recipient") {
+                    if (p.status === "COMPLETED" || p.status === "REJECTED" || p.status === "Rejected") {
+                        if (recHist) recHist.innerHTML += activityHtml;
+                    }
+                    else if (p.status === "AWAITING_CONFIRMATION") {
+                        if (recList) {
+                            recList.innerHTML += `
+                                <div class="card" style="background: rgba(15, 20, 15, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(57, 255, 20, 0.4); box-shadow: 0 0 20px rgba(57, 255, 20, 0.1); border-radius: 12px;">
+                                    <h3 style="color: #39ff14; font-family: monospace;">> Rider Info Dashboard</h3>
+                                    <img src="${p.photo}" style="width:100%; border-radius:8px; margin-bottom:15px; border: 1px solid #39ff14;">
+                                    <p style="font-size:1.4rem; font-weight:bold; color: #fff; font-family: monospace;">TARGET: <span style="color: #39ff14;">${p.receiver}</span></p>
+                                    <p style="font-size:1.1rem; color: #fff; font-family: monospace;">Agent: ${p.courier_name}</p>
+                                    
+                                    <div style="display:flex; gap:15px; justify-content: center; margin-top:20px;">
+                                        <button class="btn" style="background: rgba(57, 255, 20, 0.1); border: 1px solid #39ff14; color: #39ff14; font-family: monospace;" onclick="window.vfy('${id}', true, '${p.payment_status}', '${p.amount}', ${p.locker})">[ AUTHORIZE ]</button>
+                                        <button class="btn" style="background: transparent; border: 1px solid #ff3333; color: #ff3333; font-family: monospace;" onclick="window.vfy('${id}', false, '', '0', ${p.locker})">[ REJECT ]</button>
+                                    </div>
+                                </div>`;
+                        }
+                    } else if (p.status === "VERIFIED_UNPAID" || p.status === "Verified_Unpaid") {
+                        if (recList) {
+                            recList.innerHTML += `
+                            <div class="card" style="border: 1px solid #ff3333;">
+                                <h3 style="color: #ff3333; font-family: monospace; margin-bottom: 15px;">FUNDS REQUIRED: ₱${p.amount}</h3>
+                                <button class="btn" style="background: #ff3333; color: #fff; border: none;" onclick="window.payWallet('${id}', '${p.amount}', ${p.locker}, '${p.token}')">SETTLE VIA WALLET</button>
+                            </div>`;
+                        }
+                    } else if (p.status === "READY_TO_SCAN") {
+                        if (recList) {
+                            recList.innerHTML += `
+                                <div class="card" style="background: rgba(10, 15, 12, 0.9); border: 1px solid #39ff14; text-align: center;">
+                                    <h3 style="color: #39ff14; font-family: monospace; margin-bottom: 15px;">SYSTEM SECURED: L-0${p.locker}</h3>
+                                    <button class="btn" style="background: #39ff14; color: #0a0f0c; font-family: monospace; font-weight: bold;" onclick="window.triggerReadyToScan(${p.locker}, '${id}', '${p.token}')">> GENERATE QR _</button>
+                                </div>`;
+                        }
+                    }
+                }
+            });
+            toggleLoader(false); 
+        });
+    }
+
+    // ==========================================
+    // 6. PHASE 1: COURIER OPERATIONS
+    // ==========================================
+    window.setPayment = (type) => {
+        selPayment = type;
+        document.getElementById('btn-pre').style.borderColor = (type === 'Prepaid') ? '#39ff14' : 'rgba(255,255,255,0.2)';
+        document.getElementById('btn-pay').style.borderColor = (type === 'Pay Later') ? '#39ff14' : 'rgba(255,255,255,0.2)';
+    };
+
+    window.previewPhoto = (input) => {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => { const img = document.getElementById("preview-img"); if(img) { img.src = e.target.result; img.style.display = "block"; } };
+            reader.readAsDataURL(input.files[0]);
+        }
+    };
+
+    window.proceedToGrid = () => {
+        const recName = document.getElementById("rec-name");
+        const courName = document.getElementById("cour-name");
+        const fCam = document.getElementById("f-cam");
+
+        if (!recName || !recName.value || !courName || !courName.value) return notify("Missing Details", "error");
+        
+        if (!fCam || !fCam.files || fCam.files.length === 0) {
+            return notify("Photo Evidence is STRICTLY REQUIRED.", "error");
+        }
+
+        document.getElementById("drop-step-1").style.display = "none";
+        document.getElementById("drop-step-2").style.display = "block";
+    };
+
+    window.backToStep1 = () => {
+        document.getElementById("drop-step-1").style.display = "block";
+        document.getElementById("drop-step-2").style.display = "none";
+    };
+
+    window.selectLocker = async (num) => {
+        if (lastOccupiedState[num]) return notify(`Locker 0${num} is occupied!`, "error");
+
+        const fCam = document.getElementById("f-cam");
+        if (!fCam || !fCam.files[0]) return notify("Photo Evidence Required", "error");
+        
+        toggleLoader(true, "ENERGIZING LOCKER...");
+        try {
+            const sPath = sRef(storage, `parcels/${Date.now()}`);
+            const uploadSnap = await uploadBytes(sPath, fCam.files[0]);
+            const photoLink = await getDownloadURL(uploadSnap.ref);
+
+            const newTxnRef = push(ref(db, "parcels"));
+            const txnId = newTxnRef.key;
+            
+            const amt = parseFloat(document.getElementById('amount-due').value || 0).toFixed(2);
+            const secureToken = Math.random().toString(36).substring(2, 10).toUpperCase();
+
+            await set(newTxnRef, {
+                locker: num,
+                courier_name: document.getElementById('cour-name').value,
+                courier_phone: document.getElementById('cour-phone').value,
+                receiver: document.getElementById('rec-name').value,
+                phone: document.getElementById('rec-phone').value,
+                photo: photoLink,
+                amount: amt,
+                payment_type: selPayment,
+                payment_status: (selPayment === 'Prepaid' ? 'Completed' : 'Pending'),
+                token: secureToken,
+                status: "AWAITING_CONFIRMATION",
+                timestamp: new Date().toLocaleString()
+            });
+
+            // ESP32 HARDWARE TRIGGER: Unlock Command
+            await update(ref(db, `system_control/locker_${num}`), { lock_command: "UNLOCKED" });
+
+            toggleLoader(false);
+            const overlay = document.getElementById('opening-overlay');
+            if (overlay) { overlay.setAttribute('data-locker', num); overlay.style.display = 'flex'; }
+        } catch (err) { toggleLoader(false); notify("Cloud Sync Failed", "error"); }
+    };
+
+    window.closeOpeningOverlay = () => {
+        const overlay = document.getElementById('opening-overlay');
+        if (overlay) overlay.style.display = 'none';
+        location.reload();
+    };
+
+    // ==========================================
+    // 7. PHASE 2 & 3: RECIPIENT OPS
+    // ==========================================
+    window.vfy = async (id, isMine, payStatus, amountStr, lockerId) => {
+        const amount = parseFloat(amountStr) || 0;
+        if (isMine) {
+            if (payStatus === 'Pending' && amount > 0) {
+                await update(ref(db, `parcels/${id}`), { status: "VERIFIED_UNPAID" });
+                notify("Verified. Please clear your balance.", "success");
+            } else {
+                await update(ref(db, `parcels/${id}`), { status: "READY_TO_SCAN" });
+                notify("Ownership Authorized.", "success");
+            }
+        } else {
+            if (confirm("Reject this delivery?")) {
+                await update(ref(db, `parcels/${id}`), { status: "REJECTED" });
+                
+                // FIX: Ensure ESP32 drops any token variables on rejection and STAYS LOCKED
+                await update(ref(db, `system_control/locker_${lockerId}`), { 
+                    rejection_state: true,
+                    active_token: "EMPTY",
+                    ready_to_scan: false 
+                });
+                notify("Parcel Rejected. Courier Notified.", "error");
+            }
+        }
+    };
+
+    // FIX: Dedicated Courier Action to Unlock Rejected Parcels
+    window.courierRetrieveRejected = async (txnId, lockerNum) => {
+        toggleLoader(true, "Unlocking Rejected Parcel...");
+        try {
+            await update(ref(db, `system_control/locker_${lockerNum}`), { 
+                lock_command: "UNLOCKED",
+                rejection_state: false // Clear the rejection state so the hardware resets properly
+            });
+            await update(ref(db, `parcels/${txnId}`), { status: "COMPLETED" });
+            
+            toggleLoader(false);
+            notify("Solenoid Unlocked. Please retrieve the rejected parcel.", "success");
+        } catch (e) {
+            toggleLoader(false);
+            notify("Hardware Sync Failed.", "error");
+        }
+    };
+
+    window.payWallet = async (id, costStr, lockerNum, tokenVal) => {
+        const cost = parseFloat(costStr) || 0;
+        if (walletBal >= cost) {
+            toggleLoader(true, "Processing Payment & Securing Link...");
+            setTimeout(async () => {
+                try {
+                    const userUID = auth.currentUser.uid;
+                    const newBal = walletBal - cost;
+                    
+                    await set(ref(db, `user_wallets/${userUID}`), newBal);
+                    await update(ref(db, `parcels/${id}`), { payment_status: 'Completed', status: 'READY_TO_SCAN' });
+                    
+                    await runTransaction(ref(db, "system_stats/total_revenue"), (current) => {
+                        return (parseFloat(current) || 0) + cost;
+                    });
+
+                    // FIX: ISOLATED QR DISPLAY (Wipe other locker screen instantly)
+                    const otherLockerNum = (lockerNum === 1) ? 2 : 1;
+                    await update(ref(db, `system_control/locker_${otherLockerNum}`), { active_token: "EMPTY" });
+
+                    await update(ref(db, `system_control/locker_${lockerNum}`), {
+                        ready_to_scan: true,
+                        active_token: tokenVal
+                    });
+
+                    document.getElementById('inv-id').innerText = id.substring(1, 8).toUpperCase();
+                    document.getElementById('inv-locker').innerText = `Paid`;
+                    document.getElementById('inv-amount').innerText = `₱${cost.toFixed(2)}`;
+
+                    const invBtn = document.getElementById('inv-btn');
+                    if(invBtn) {
+                        invBtn.onclick = () => {
+                            document.getElementById('invoice-overlay').style.display = 'none';
+                            window.openCameraScanner(tokenVal, lockerNum, id);
+                        };
+                    }
+
+                    toggleLoader(false);
+                    document.getElementById('invoice-overlay').style.display = 'flex';
+                    notify("Payment Settled. Link established.", "success");
+                } catch (error) {
+                    toggleLoader(false);
+                    notify("Payment Error.", "error");
+                }
+            }, 1500);
+        } else { notify("Insufficient Funds", "error"); }
+    };
+
+    window.closeInvoice = () => document.getElementById('invoice-overlay').style.display = 'none';
+
+    window.triggerReadyToScan = async (lockerNum, txnId, token) => {
+        // FIX: ISOLATED QR DISPLAY (Wipe other locker screen instantly)
+        const otherLockerNum = (lockerNum === 1) ? 2 : 1;
+        await update(ref(db, `system_control/locker_${otherLockerNum}`), { active_token: "EMPTY" });
+
+        await update(ref(db, `system_control/locker_${lockerNum}`), { 
+            active_token: token,
+            ready_to_scan: true
+        });
+
+        window.openCameraScanner(token, lockerNum, txnId);
+        notify(`Link established for Locker 0${lockerNum}. Scan terminal QR.`, "success");
+    };
+
+    // ==========================================
+    // 8. PHASE 7: RETRIEVAL SCANNER (NATIVE CAMERA ENFORCEMENT)
+    // ==========================================
+    window.openCameraScanner = (tokenToMatch, lockerNum, txnId) => {
+        currentRetrievingLocker = lockerNum;
+        expectedRetrievalToken = tokenToMatch;
+        currentActiveTxnId = txnId;
+        
+        let camOverlay = document.getElementById('camera-overlay');
+        if (!camOverlay) {
+            camOverlay = document.createElement('div');
+            camOverlay.id = 'camera-overlay';
+            camOverlay.style = "position:fixed; inset:0; background:rgba(10, 15, 12, 0.98); z-index:90000; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:20px;";
+            camOverlay.innerHTML = `
+                <h3 style="color:#39ff14; font-family:monospace; margin-bottom:20px;">Scan TFT Monitor</h3>
+                <div id="qr-reader" style="width:100%; max-width:400px; border:4px solid #39ff14; border-radius:15px; overflow:hidden; background:#000; min-height:300px;"></div>
+                <button class="btn btn-ghost" style="margin-top:30px; background: rgba(255,50,50,0.2); border: 1px solid #ff3333; color: #ff3333;" onclick="window.stopCameraScanner()">Cancel Scan</button>
+            `;
+            document.body.appendChild(camOverlay);
+        } else {
+            camOverlay.style.display = 'flex';
+        }
+
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode("qr-reader");
+        }
+
+        html5QrCode.start(
+            { facingMode: "environment" }, 
+            { fps: 15, qrbox: { width: 250, height: 250 } },
+            onScanSuccess,
+            onScanFailure
+        ).catch((err) => {
+            window.stopCameraScanner();
+            notify("CAMERA BLOCKED: Ensure site is using HTTPS!", "error");
+            console.error("Camera Error:", err);
+        });
+    };
+
+    window.stopCameraScanner = async () => {
+        if (html5QrCode && html5QrCode.isScanning) {
+            html5QrCode.stop().then(() => {
+                html5QrCode.clear();
+            }).catch(err => console.log(err));
+        }
+        const camOverlay = document.getElementById('camera-overlay');
+        if (camOverlay) camOverlay.style.display = 'none';
+
+        if (currentRetrievingLocker !== 0) {
+            await update(ref(db, `system_control/locker_${currentRetrievingLocker}`), {
+                active_token: "EMPTY",
+                ready_to_scan: false
+            });
+            currentRetrievingLocker = 0; 
+        }
+    };
+
+    async function onScanSuccess(decodedText) {
+        if (decodedText === expectedRetrievalToken) {
+            window.stopCameraScanner();
+            
+            if ("vibrate" in navigator) navigator.vibrate([100, 50, 100, 50, 200]);
+
+            const authPulse = document.createElement('div');
+            authPulse.style = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(10, 15, 12, 0.98); z-index:99999; display:flex; align-items:center; justify-content:center; flex-direction:column; font-family:monospace;";
+            authPulse.innerHTML = `
+                <div style="font-size: 5rem; color: #39ff14; text-shadow: 0 0 40px rgba(57, 255, 20, 0.8); margin-bottom: 20px;">[ VALIDATED ]</div>
+                <div style="font-size: 1.5rem; color: #a0e8af; animation: pulseVeridian 1s infinite;">Executing Hardware Command...</div>
+            `;
+            document.body.appendChild(authPulse);
+            
+            setTimeout(async () => {
+                authPulse.remove();
+                
+                // FIX: Guaranteed Solenoid Unlock (Requires Both Flags for ESP32 Logic)
+                await update(ref(db, `system_control/locker_${currentRetrievingLocker}`), {
+                     qr_validated: true,
+                     lock_command: "UNLOCKED"
+                });
+
+                await update(ref(db, `parcels/${currentActiveTxnId}`), {
+                    status: "COMPLETED"
+                });
+
+                notify("Solenoid Unlocked. Secure retrieval.", "success");
+            }, 1500);
+
+        } else {
+            notify("Invalid Token Signature", "error");
+        }
+    }
+    function onScanFailure(error) {}
+
+    // ==========================================
+    // 9. NAVIGATION & SYSTEM TOOLS
+    // ==========================================
+    window.showPane = (id) => {
+        document.querySelectorAll(".pane").forEach(p => p.style.display = "none");
+        const pane = document.getElementById(id);
+        if(pane) pane.style.display = "block";
+        document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    };
+
+    window.toggleCourierHistory = () => {
+        const el = document.getElementById('courier-history-card');
+        if (el) el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+    };
+
+    const devResetBtn = document.getElementById("devResetBtn");
+    if (devResetBtn) {
+        devResetBtn.onclick = async () => {
+            if(!confirm("⚠️ FACTORY RESET?")) return;
+            toggleLoader(true, "FORMATTING CLOUD...");
+            try {
+                const safeLocker = { state: "AVAILABLE", workflow_phase: "PHASE_1_2_READY", transaction_status: "CLOSED", is_occupied: false, lock_command: "LOCKED", breach_alarm: false, active_token: "EMPTY", ready_to_scan: false, qr_validated: false, rejection_state: false, door_state: "CLOSED", weight_status: 0 };
+                await set(ref(db, "system_control"), { locker_1: safeLocker, locker_2: safeLocker });
+                await set(ref(db, "parcels"), { init_node: { status: "COMPLETED" } });
+                location.reload();
+            } catch (e) { toggleLoader(false); }
+        };
+    }
+</script>
+</body>
+</html>
